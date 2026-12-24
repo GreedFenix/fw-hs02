@@ -2,6 +2,13 @@
 
 All notable changes of **HS-02 Modern UI** (on top of [MYMDO/IronOS-FNIRSI-HS-02B](https://github.com/MYMDO/IronOS-FNIRSI-HS-02B)).
 
+## [Unreleased]
+
+### Fixed
+- *System → Invert colours*: the colour inversion setting was missing from the colour menu, so a value left on by an
+  older firmware turned the whole screen into a negative and could only be switched off in the classic IronOS menu.
+  It applies immediately, and *Factory reset* now also restores normal colours without a restart.
+
 ## [1.0.1] — 2026-11-06
 
 ### Fixed

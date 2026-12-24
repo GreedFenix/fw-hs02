@@ -64,7 +64,7 @@ int main(int argc, char **argv) {
   dump("menu_edit");
   Hs02MenuRow sys[3] = {{kItemSound(), "5", 0}, {kItemBright(), "9", 0}, {kItemHand(), kValAuto(), 0}};
   Display::clearColor();
-  ui_draw_menu(kMenuSystem(), 0, 8, sys, 3, 0, false);
+  ui_draw_menu(kMenuSystem(), 0, 9, sys, 3, 0, false);
   dump("menu_system");
   Display::clearColor();
   ui_draw_menu_confirm(kUpdateTitle(), kUpdateLine1(), kUpdateLine2(), kConfirmHint(), false);

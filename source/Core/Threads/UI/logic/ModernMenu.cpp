@@ -1,8 +1,8 @@
 // HS-02 colour settings menu, laid out like the stock FNIRSI firmware:
 //   Settings ─┬─ Sleep    : sleep after, sleep temperature, power off after, motion sensor
 //             ├─ Tip      : presets 1-3, +/- step, max power, USB-PD voltage
-//             ├─ System   : sound, brightness, orientation, +/- buttons, firmware update,
-//             │             factory reset, version
+//             ├─ System   : sound, brightness, orientation, +/- buttons, language,
+//             │             colour inversion, firmware update, factory reset, version
 //             ├─ Advanced : the full IronOS settings menu, diagnostics
 //             └─ Exit
 // Controls: +/- move (held: repeat), OK = open / edit / confirm, hold OK = back.
@@ -27,7 +27,7 @@ namespace {
 
 enum MenuId : uint8_t { M_ROOT, M_SLEEP, M_TIP, M_SYSTEM, M_ADVANCED };
 enum class Kind : uint8_t { Submenu, Setting, Action, Info };
-enum Fmt : uint8_t { F_LANG, F_TEMP, F_SLEEP, F_MINUTES, F_OFFNUM, F_WATTS, F_PD, F_BRIGHT, F_ORIENT, F_REVERSE, F_STEP, F_NONE };
+enum Fmt : uint8_t { F_LANG, F_TEMP, F_SLEEP, F_MINUTES, F_OFFNUM, F_WATTS, F_PD, F_BRIGHT, F_ORIENT, F_REVERSE, F_STEP, F_ONOFF, F_NONE };
 enum ActionId : uint8_t { A_EXIT, A_IRONOS, A_DIAG, A_UPDATE, A_RESET, A_CALIB, A_CALRESET };
 
 using TextFn = const char *(*)();
@@ -73,6 +73,7 @@ const Item kSystemItems[] = {
     SETTING(kItemHand, OrientationMode, F_ORIENT, 0, MAX_ORIENTATION_MODE, 1),
     SETTING(kItemButtons, ReverseButtonTempChangeEnabled, F_REVERSE, 0, 1, 1),
     SETTING(kItemLanguage, HS02UiLanguage, F_LANG, 0, 2, 1),
+    SETTING(kItemInvert, DisplayInversion, F_ONOFF, 0, 1, 1),
     {kItemUpdate, Kind::Action, A_UPDATE, F_NONE, 0, 0, 0, 0},
     {kItemReset, Kind::Action, A_RESET, F_NONE, 0, 0, 0, 0},
     {kItemVersion, Kind::Info, 0, F_NONE, 0, 0, 0, 0},
@@ -181,6 +182,9 @@ void formatValue(const Item &item, char *out) {
   case F_LANG:
     put(p, v == 1 ? kValLangRu() : (v == 2 ? kValLangEn() : kValLangAuto()));
     break;
+  case F_ONOFF:
+    put(p, v ? kValOn() : kValOff());
+    break;
   default:
     *p = '\0';
     break;
@@ -192,6 +196,9 @@ void applyLive(const Item &item) {
   switch ((SettingsOptions)item.arg) {
   case SettingsOptions::DisplayBrightness:
     Display::setBrightness(getSettingValue(SettingsOptions::DisplayBrightness));
+    break;
+  case SettingsOptions::DisplayInversion:
+    Display::setInverseDisplay(getSettingValue(SettingsOptions::DisplayInversion));
     break;
   case SettingsOptions::BuzzerVolume:
     beep(80); // preview the new loudness
@@ -290,6 +297,7 @@ OperatingMode gui_modernMenu(const ButtonState buttons, guiContext *cxt) {
       }
       resetSettings();
       Display::setBrightness(getSettingValue(SettingsOptions::DisplayBrightness));
+      Display::setInverseDisplay(getSettingValue(SettingsOptions::DisplayInversion));
       applyPDVoltageSetting();
       beep(80);
       return OperatingMode::HomeScreen;

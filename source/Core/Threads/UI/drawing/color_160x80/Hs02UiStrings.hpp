@@ -107,6 +107,8 @@ HS02_TEXT(kItemLanguage,  "Language", "Язык")
 HS02_TEXT(kValLangAuto,   "Auto", "Авто")
 HS02_TEXT(kValLangRu,     "Русский", "Русский")
 HS02_TEXT(kValLangEn,     "English", "English")
+HS02_TEXT(kItemInvert,    "Invert colours", "Инверсия цвета")
+HS02_TEXT(kValOn,         "On", "Вкл")
 
 #undef HS02_TEXT
 } // namespace Hs02UiText
