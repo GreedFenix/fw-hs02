@@ -15,8 +15,8 @@
 > PID defaults for the C210 micro-tip are KP=40, KI=700, KD=4500
 > (`TIP_PID_INTEGRAL_LIMIT_SCALE 30`). The notes below were validated on HS-02A;
 > re-validate on HS-02B with C210 tips (holds set point within ~1°C under load expected).
-> Temperature model uses a 26µV/°C constant calibrated from solder melting
-> points (absolute error ~+17°C, vs +47°C on stock firmware).
+> Without a valid tip calibration the temperature model uses a piecewise-linear curve
+> measured on one HS-02A (`fallbackTipTempCx10` in `ThermoModel.cpp`), also on HS-02B.
 > Further accuracy gains need real measurement hardware.
 
 ## 1. Buy/build a tip thermometer (prerequisite)
@@ -32,13 +32,13 @@ Two options:
 
 ## 2. Once you have a thermometer: real three-point calibration
 
-Goal: bring the ~+17°C residual down to within ±3°C. Either path works:
+Goal: bring the tip temperature to within ±3°C on each iron. Either path works:
 
 - **Path A (no code changes)**: reflash stock firmware, use its 150/250/350°C
   offset calibration screen to calibrate against the thermometer. The
   calibration values get written to flash at `0x0801F800`; reflashing IronOS
   afterward auto-detects and adopts them (`ThermoModel.cpp`) — the debug menu's
-  "Tip Cal" page flips from "Unused 26uV/C" to "In Use" once it takes effect.
+  "Tip Cal" page flips from "Custom Curve" to "In Use" once it takes effect.
 - **Path B (better UX)**: ✅ done — *Settings → Tip → Calibration* writes the
   same stock page format (see DEVELOPMENT.md, "HS-02 Modern UI layer").
 
@@ -88,15 +88,14 @@ once the thermometer is in hand.
 
 ## 5. Upstream PR
 
-- The `fix(pid): conditional anti-windup + configurable integral clamp` commit
-  (e1f34028) is worth submitting to Ralim/IronOS on its own — every board using
+- The conditional anti-windup + configurable integral clamp in `PIDThread.cpp`
+  (the original commit is not in this repository's history) is worth submitting to Ralim/IronOS on its own — every board using
   the shared PID controller (Pinecilv2, etc.) benefits from eliminating the
   slow limit-cycle around the set point after heatup/overshoot.
 
 ## 6. Misc
 
-- [ ] Push `fix/hs02-pid-tuning` to the fork.
 - [ ] (Optional) Runtime ADRC/PID switch menu — the original idea, superseded
       by just switching to PID; only worth doing for A/B comparison.
-- [ ] (Optional) Once calibration accuracy improves, revisit whether KD=8000
-      is still the optimal damping value.
+- [ ] (Optional) Once calibration accuracy improves, revisit whether the KD values
+      (6000 on HS-02A, 4500 on HS-02B) are still the optimal damping.
