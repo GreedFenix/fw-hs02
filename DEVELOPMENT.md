@@ -1,27 +1,25 @@
-# DEVELOPMENT.md — FNIRSI HS-02B port of IronOS
+# DEVELOPMENT.md — FNIRSI HS-02A / HS-02B hardware and firmware notes
 
-This repo ([MYMDO/IronOS-FNIRSI-HS-02B](https://github.com/MYMDO/IronOS-FNIRSI-HS-02B))
-is a fork of [IronOS](https://github.com/Ralim/IronOS) targeting the
-**FNIRSI HS-02B** soldering iron (C210 cartridges). It builds on PanKleszcz's
-`fnirsi_hs02` port + ok2cm's work, merged into `dev`. The tree still builds
-`HS02` / `HS02A` (C245) for compatibility, but all docs here are written for
-**HS-02B**. This file documents the non-obvious, HS-02-specific facts needed
-to work on it. General IronOS docs live in `Documentation/`.
+Non-obvious, HS-02-specific facts: hardware, gotchas, temperature control and reverse engineering.
+Start with [`AGENTS.md`](AGENTS.md) for the build, checks, code map and conventions. General IronOS docs live in
+`Documentation/`.
 
-## Build & flash (HS-02B)
+The port builds on PanKleszcz's `fnirsi_hs02` work, ok2cm's colour UI, MYMDO's HS-02B fork and yakory777's
+HS-02 Modern UI.
 
-- One-shot manual build: `cd source && make model=HS02B -j$(nproc)` (EN default;
-  `make model=HS02B firmware-UK` for Ukrainian). Output to flash is
-  `source/Hexfile/HS02B_EN_firmware.bin` (carries the 16-byte `bin` header the MSD bootloader
-  needs — plain `HS02B_EN.bin` will NOT flash).
-- `HS02A` (`model=HS02A`, C245 tips) still builds from the same tree for reference;
-  HS-02B differs only in `configuration.h`: `TIP_RESISTANCE 26` (C210 2.6 Ω nominal),
-  `TIP_PID_KP 40`, `TIP_PID_KD 4500` (vs 25 / 55 / 6000 on C245).
+## Build & flash
+
+- `cd source && make model=HS02A firmware-EN -j$(nproc)` (or `HS02B`, `firmware-RU`, …). Flash
+  `source/Hexfile/<model>_<lang>_firmware.bin`: it carries the 16-byte header the MSD bootloader needs. The plain
+  `<model>_<lang>.bin` will NOT flash.
+- The two models differ in `configuration.h` (tip resistance and PID gains, see below) and in the header tag:
+  `bin` for HS-02A, `BIN` for HS-02B (`FNIRSI_HEADER_TAG` in `source/Makefile`).
 - Toolchain (Fedora): `arm-none-eabi-gcc-cs arm-none-eabi-gcc-cs-c++ arm-none-eabi-newlib
   arm-none-eabi-binutils-cs` + `pip install bdflib` (translation/font generation).
 - **Flashing quirk:** the FNIRSI MSD bootloader mishandles USB write caching. On Linux you
   MUST copy the firmware to the mounted drive **twice**, each followed by `sync`, or the iron
-  hangs in the bootloader with a half-written image. `build-hs02.sh --flash` does this.
+  hangs in the bootloader with a half-written image. `scripts/flash_hs02b_linux.sh <file.bin>` does this
+  (it asks for confirmation if the file is not named `*HS02B*firmware.bin`).
 
 ## Hardware (source: schematic RE + stock-firmware RE)
 
@@ -30,22 +28,21 @@ to work on it. General IronOS docs live in `Documentation/`.
   0x5800 is the FNIRSI bootloader (not in the `APP_` images).
 - **Display:** 160×80 colour IPS, **ST7735** over SPI @ 16 MHz. Driver: `Core/Drivers/LCD.cpp`
   (`LCD_160x80`), low-level SPI in `Core/BSP/Fnirsi/SPI_Wrapper.cpp`.
-  - Panel quirks (learned the hard way doing the boot logo): **column-major** pixel scan
-    (the mono UI's `refresh()` sends per-8-row strip, column-major), **INVON** (display
-    inversion on — `0x0000` shows white), and the framebuffer/logo colours must be
-    **inverted** and sent **RGB** (NOT byte/channel-swapped) to come out true. The source
-    logo block also had a 64-pixel header + a trailing junk row.
+  - Panel quirks: the pixel scan is **column-major** (send one full column, y = 0..79, at a time). The init sequence
+    sends **INVON**, but `setInverseDisplay()` then sends INVOFF unless *Invert colours* is on, so the panel normally
+    runs non-inverted and takes **true RGB565** colours, unchanged.
 - **Accelerometer:** Kionix **KXTJ3-1057** on **software (bit-banged) I2C**, PA9=SCL/PA10=SDA,
   addr `0x0E`, INT not wired (polled). Driver `Core/Drivers/KXTJ3.*`.
 - **Heater:** AO4407A P-MOSFET driven by PWM on PA8 (`PWR_OUT`); current sense via 10 mΩ
-  shunt → PB1 (`I_MEAS`). Tip thermocouple → AD8552 → PA0 (`T_MEAS`), read via ADC+DMA
+  shunt → PB1 (`I_MEAS`). Tip thermocouple → AD8552 → PA1 (`ADC_TEMP_Pin`), read via ADC+DMA
   (no function pokes the ADC register directly). Amp gain is ambiguous: the KiCad-redrawn
   schematic shows both 48K/1K (=49) and 56K/1K (=57) networks around the two amp channels;
   the port's `OP_AMP_GAIN_STAGE 57` suggests T_SENSE uses 56K/1K. Doesn't matter for
   accuracy — the gain constant cancels in both temperature-model paths (see below).
 - **USB-PD:** CH224K sink controller negotiates voltage; MCU sets the voltage tier via
-  PB6/PB7 (CFG). This is what caps available wattage.
-- **Buttons:** 3 physical — UP=PB4, DOWN=PB5, OK=PB3 (all input-pullup, active low).
+  PB6/PB7 (CFG), selectable in *Settings → Tip → PD voltage*. This is what caps available wattage.
+- **Buttons:** 3 physical — UP=PB4, DOWN=PB5, OK=PB3 (all input-pullup, active low). UP/DOWN name the
+  pins; which one acts as + or − follows the screen orientation (`Core/Drivers/Buttons.cpp`).
 
 ## Gotchas / things that bite
 
@@ -59,28 +56,32 @@ to work on it. General IronOS docs live in `Documentation/`.
   `X10WattsToPWM()` / `setTipPWM()` path must be `uint16_t` end to end, otherwise high duty
   wraps mod 256 and output collapses (the "100 W only reaches ~40 W" bug — fixed).
 
-## Temperature control & calibration (branch `fix/hs02-pid-tuning`)
+## Temperature control & calibration
 
-- **Controller:** PID (`TIP_CONTROL_PID`), NOT the ARDC it shipped with. Field-tuned on an
-  HS-02A soldering XT60 connectors: KP=40, KI=300, KD=8000, `TIP_PID_INTEGRAL_LIMIT_SCALE 30`.
-  Requires the **conditional anti-windup** added to the shared PID in `PIDThread.cpp`
-  (upstream-worthy): without it the integral rails to ± the clamp during heatup/overshoot
-  and the system limit-cycles around the set point for minutes.
-- **Temp model** (`Core/BSP/Fnirsi/ThermoModel.cpp`): the original "21uV per 1C" guess
-  over-read ~23% (displayed 450 ≈ real 370). Two paths now:
-  1. **Stock calibration auto-adoption:** stock firmware keeps 3 user-calibration words in
-     its settings page at `0x0801F800` (word offsets 0x16/0x17/0x18; count = word − bias
-     0x7F21/0x7E77/0x7DC4; curve anchors 140/240/340 °C; stock cal MENU shows 150/250/350).
-     `0x8000` = neutral "never calibrated" placeholder (decodes to nominal 223/393/572) and
-     is REJECTED — the nominal curve over-reads ~25-30% (stock firmware itself shows 230 °C
-     at a real 183 °C, hardware-verified). IronOS settings live below `0x0801F000`, so the
+- **Controller:** PID (`TIP_CONTROL_PID`), not the ARDC the port originally shipped with. Gains in `configuration.h`:
+
+  | Model | Tip | `TIP_RESISTANCE` | KP | KI | KD |
+  | :-- | :-- | :-- | :-- | :-- | :-- |
+  | HS-02 / HS-02A | C245 | 25 (2.5 Ω) | 55 | 700 | 6000 |
+  | HS-02B | C210 | 26 (2.6 Ω) | 40 | 700 | 4500 |
+
+  `TIP_PID_INTEGRAL_LIMIT_SCALE` is 30 for both. This relies on the **conditional anti-windup** in the shared PID
+  (`PIDThread.cpp`): without it the integral rails to ± the clamp during heatup/overshoot and the system
+  limit-cycles around the set point for minutes.
+- **High-temperature ramp:** on the HS-02 a rising target above 350 °C is approached at 5 °C/s (`PIDThread.cpp`).
+- **Temp model** (`Core/BSP/Fnirsi/ThermoModel.cpp`) has two paths:
+  1. **Stock calibration:** the stock firmware keeps 3 calibration words in its settings page at `0x0801F800`
+     (word offsets 0x16/0x17/0x18; count = word − bias 0x7F21/0x7E77/0x7DC4; curve anchors 140/240/340 °C; the
+     calibration menu itself uses 150/250/350). If they are valid, a piecewise-linear curve through them is used.
+     `0x8000` in all three = "never calibrated" placeholder (decodes to nominal 223/393/572) and is REJECTED: the
+     nominal curve over-reads by 25-30 % (hardware-verified). IronOS settings live below `0x0801F000`, so the
      stock page survives reflashing.
-  2. **Fallback:** measured 26 uV/°C constant, calibrated with solder melting points
-     (Sn45/Pb55: solidus 183 °C "blade can cut", liquidus ~227 °C "melts") — ~3× more
-     accurate than stock on an uncalibrated unit (+17 vs +47 °C at 183 °C real).
-- **Debug menu "Tip Cal" page** (17th page; home screen → long-press UP): shows the three
-  decoded cal counts + "In Use" / "Unused 26uV/C". NOTE: raw ASCII literals render garbled —
-  the small font only carries glyphs used by translations; UI text must go through
+  2. **Fallback:** a piecewise-linear µV → °C curve measured on one HS-02A without usable factory calibration
+     (`fallbackTipTempCx10`), used on both models. It gives the absolute tip temperature, so the handle reading
+     is cancelled out. Calibrating the tip replaces it with path 1.
+- **Diagnostics "Tip Cal" page** (*Settings → Advanced → Diagnostics*, 17th page): shows the three decoded
+  calibration counts and "In Use" or "Custom Curve" (the fallback). NOTE: raw ASCII literals render garbled on the
+  classic screens, whose small font only carries glyphs used by translations; their text must go through
   `make_translation.py` (`get_constants()` SmallSymbol* entries or `get_debug_menu()`).
 - Stock PID for reference (from RE): incremental/velocity form, Kp=2.38 Ki=0.81 Kd=0.28
   (doubles in the .data tail), gain-scheduled ×4.5/×3.0/×2.0 at 9/12/15 V PD tiers.
@@ -88,41 +89,25 @@ to work on it. General IronOS docs live in `Documentation/`.
 ## UI architecture (IronOS)
 
 Two layers, split by concern:
-- **Logic** (`Core/Threads/UI/logic/`): screen state machines / navigation / input handling.
-  **Shared across all devices**, resolution-independent (e.g. `HomeScreen.cpp`, `Soldering.cpp`,
-  `SettingsMenu.cpp`, `TemperatureAdjust.cpp`). Edit here to change behaviour everywhere.
-- **Drawing** (`Core/Threads/UI/drawing/<variant>/`): the actual pixel painting, one variant
-  per resolution — `mono_96x16`, `mono_128x32`, and ok2cm's `color_160x80` (17 `draw_*.cpp`
-  each). HS-02 uses `color_160x80`. Adding a screen = implement its `draw_*` per variant.
+- **Logic** (`Core/Threads/UI/logic/`): screen state machines / navigation / input handling, shared across devices.
+  HS-02-only behaviour is in its own files (`ModernMenu.cpp`, `TipCalibration.cpp`, `utils/Hs02Controls.*`) or behind
+  `LCD_160x80` / `MODEL_HS02` (e.g. `handleHomeButtonsHS02` in `HomeScreen.cpp`).
+- **Drawing** (`Core/Threads/UI/drawing/<variant>/`): the actual pixel painting, one variant per resolution:
+  `mono_96x16`, `mono_128x32` and `color_160x80` (HS-02). A screen shared by all devices needs its `draw_*` in
+  every variant.
 
-So ok2cm did NOT rewrite the UI — he added a `color_160x80` **drawing** variant and reused the
-shared logic. Control changes (e.g. the dedicated OK button) live in the logic layer and apply
-to all variants automatically.
-
-## HS-02-specific additions in this fork (branches off `dev`)
-
-- `feat/hs02-ok-button` — OK (PB3) wired as a real third button (`BUTTON_OK_SHORT/LONG`,
-  one-shot long-press). Short = enter/confirm/select, long = back. Core input in
-  `Core/Drivers/Buttons.cpp` (weak `getButtonOK()`, overridden in the Fnirsi BSP); per-screen
-  actions in the logic layer.
-- `fix/pwm-uint16-upstream` — the uint16 PWM widening (generic, upstream-worthy).
-- `fix/hs02-power-100w` — the above + the colour boot logo (`showBootLogo()`,
-  `LCD::drawNativeImage()`, `FRToSSPI::fastSend()`, `FnirsiBootLogo.h`).
-- `fix/hs02-pid-tuning` — on top of the above: shared-PID conditional anti-windup +
-  configurable integral clamp, ARDC→PID switch with field-tuned gains, corrected temperature
-  model with stock-calibration auto-adoption, and the debug-menu "Tip Cal" page (see the
-  "Temperature control & calibration" section).
+The OK button (PB3) is a real third button: `BUTTON_OK_SHORT/LONG`, one-shot long-press. Core input is in
+`Core/Drivers/Buttons.cpp` (weak `getButtonOK()`, overridden in the Fnirsi BSP); per-screen actions are in the logic layer.
 
 ## Reverse-engineering notes
 
-Extensive stock-firmware RE (V1.8 vs V2.1) lives under
-`Development Resources/firmwares/` (git-untracked): analysis write-up, schematic reading,
-button/interaction map, and the extracted boot logo. Key finding: the temperature control
+The stock firmware was reverse engineered (V1.8 vs V2.1) by the earlier forks. The write-ups are not in this
+repository (`Development Resources/` is git-ignored because it holds proprietary images). Key finding: the temperature control
 path (calibration, PID, factory defaults) is byte-identical V1.8↔V2.1; the only temp-relevant
 change in V2.1 is the accelerometer tilt-angle logic (a new 90° breakpoint affecting
 motion-sleep), which is why V2.1 "holds temperature more aggressively".
 
-## HS-02 Modern UI layer (this repository)
+## HS-02 Modern UI layer
 
 - **Colour UI**: everything colour lives in `Core/Threads/UI/drawing/color_160x80/draw_home_gauge.cpp`
   (gauge screens, menu, alerts, calibration). Text comes from `Hs02UiStrings.hpp`

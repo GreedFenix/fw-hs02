@@ -90,7 +90,7 @@ CI (`.github/workflows/build.yml`) builds HS02A/HS02B × EN/RU on pushes to `mai
 
 - MCU: Nation N32L403, Cortex-M4F at 64 MHz, 24 KB RAM. STM32F1-style peripheral map.
 - Display: ST7735, 160×80, SPI. Accelerometer: KXTJ3-1057 on bit-banged I2C (hardware I2C is unreliable on this chip).
-- Buttons: PB4 and PB5 (+/−), PB3 (OK), active low. Heater PWM PA8, current PB1, thermocouple PA0.
+- Buttons: PB4 and PB5 (+/−), PB3 (OK), active low. Heater PWM PA8, current PB1, thermocouple PA1.
 
 | Address | Content |
 | :-- | :-- |
@@ -137,8 +137,8 @@ interpolates to the anchors and writes the same format. Words 100–102 keep a o
 **Start-up.** The panel is reset once and its power-up waits overlap the rest of the start-up. Buttons held at power-on
 are ignored until released, and supply/tip alerts are suppressed for the first 2 s while PD raises the voltage.
 
-More hardware detail, gotchas and reverse-engineering notes: [`DEVELOPMENT.md`](DEVELOPMENT.md). Parts of it are older
-than this fork (PID gains, header tag for HS-02B); where it disagrees with the code, the code wins.
+More hardware detail, gotchas and reverse-engineering notes: [`DEVELOPMENT.md`](DEVELOPMENT.md). Where the
+docs disagree with the code, the code wins; fix the docs.
 `Documentation/` is general IronOS documentation.
 
 ## Stock firmware
