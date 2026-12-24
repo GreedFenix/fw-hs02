@@ -5,6 +5,7 @@
  *      Author: Ralim, MrTick
  */
 #include "BSP.h"
+#include "Settings.h"
 #include "Setup.h"
 #include "TipThermoModel.h"
 #include "Types.h"
@@ -33,9 +34,18 @@ extern uint16_t tipSenseResistancex10Ohms;
  */
 namespace {
 constexpr uint32_t stockSettingsPageAddr = 0x0801F800;
-constexpr uint32_t stockCalBias140       = 0x7F21;
-constexpr uint32_t stockCalBias240       = 0x7E77;
-constexpr uint32_t stockCalBias340       = 0x7DC4;
+#ifdef MODEL_HS02B
+// HS-02B (C210) has a much smaller thermocouple ADC signal than HS-02A.
+constexpr uint32_t stockCalBias140 = 0x7FBC;
+constexpr uint32_t stockCalBias240 = 0x7F8B;
+constexpr uint32_t stockCalBias340 = 0x7F42;
+constexpr int32_t minSaneCount140 = 20;
+#else
+constexpr uint32_t stockCalBias140 = 0x7F21;
+constexpr uint32_t stockCalBias240 = 0x7E77;
+constexpr uint32_t stockCalBias340 = 0x7DC4;
+constexpr int32_t minSaneCount140 = 50;
+#endif
 
 uint32_t interpolateFallbackTempCx10(uint32_t tipuV, uint32_t loweruV, uint32_t lowerTempCx10, uint32_t upperuV, uint32_t upperTempCx10) {
   return lowerTempCx10 + ((tipuV - loweruV) * (upperTempCx10 - lowerTempCx10)) / (upperuV - loweruV);
@@ -68,11 +78,38 @@ uint32_t adcCount140       = 0; // Raw 12-bit ADC counts at the three factory re
 uint32_t adcCount240       = 0;
 uint32_t adcCount340       = 0;
 
+// The stock curve expects the raw thermocouple signal. The generic IronOS
+// conversion removes CalibrationOffset (CJC calibration) before calling this
+// model, so restore it. If the corrected value was clamped to zero, recover the
+// raw value directly from the ADC using the same integer conversion as IronOS.
+uint32_t stockRawTipuV(uint32_t tipuVDelta) {
+  const uint32_t offsetuV = getSettingValue(SettingsOptions::CalibrationOffset);
+  if (tipuVDelta > 0) {
+    return tipuVDelta + offsetuV;
+  }
+  const uint32_t rawuV = (((uint32_t)getTipRawTemp(0) * ADC_VDD_MV * 10) / ADC_MAX_READING) * 100 / OP_AMP_GAIN_STAGE;
+  return (rawuV < offsetuV) ? rawuV : offsetuV;
+}
+
+#ifdef MODEL_HS02B
+// Unlike HS-02A, HS-02B uses its stock nominal curve when no per-unit factory
+// calibration is present. The HS-02A measured fallback curve is not valid for B.
+void useNominalCal() {
+  adcCount140 = 0x8000 - stockCalBias140;
+  adcCount240 = 0x8000 - stockCalBias240;
+  adcCount340 = 0x8000 - stockCalBias340;
+  factoryCalValid = true;
+}
+#endif
+
 void loadFactoryCal() {
-  factoryCalChecked    = true;
+  factoryCalChecked = true;
+#ifdef MODEL_HS02B
+  useNominalCal();
+#endif
   const uint32_t *page = (const uint32_t *)stockSettingsPageAddr;
   if (page[0] == 0xFFFFFFFF) {
-    return; // Erased page; stock firmware never ran / settings wiped
+    return; // Erased page; HS-02B keeps its nominal curve
   }
   const int32_t a140 = (int32_t)(page[0x16] & 0xFFFF) - (int32_t)stockCalBias140;
   const int32_t a240 = (int32_t)(page[0x17] & 0xFFFF) - (int32_t)stockCalBias240;
@@ -86,10 +123,13 @@ void loadFactoryCal() {
   // the resulting nominal curve over-reads such units by 25-30%, so placeholders
   // must be rejected in favour of the measured fallback slope.
   if ((page[0x16] & 0xFFFF) == 0x8000 && (page[0x17] & 0xFFFF) == 0x8000 && (page[0x18] & 0xFFFF) == 0x8000) {
-    return;
+    return; // HS-02B retains nominal counts; HS-02A uses its measured fallback
   }
   // Sanity: counts must be positive, strictly increasing and within the 12-bit range.
-  if (a140 < 50 || a240 <= a140 || a340 <= a240 || a340 > 1500) {
+  if (a140 < minSaneCount140 || a240 <= a140 || a340 <= a240 || a340 > 1500) {
+#ifdef MODEL_HS02B
+    useNominalCal();
+#endif
     return;
   }
   factoryCalValid = true;
@@ -131,7 +171,12 @@ void writeCalWords(uint32_t *block, const uint32_t low16[3]) {
 // Stores a new 3-point calibration in the stock format (also used by the stock firmware).
 // counts = raw 12-bit ADC counts at 140/240/340 C. Returns false if they look implausible.
 bool hs02WriteTipCal(uint32_t c140, uint32_t c240, uint32_t c340) {
-  if (c140 < 50 || c240 <= c140 || c340 <= c240 || c340 > 1500) {
+#ifdef MODEL_HS02B
+  constexpr uint32_t minCalibrationCount140 = 20;
+#else
+  constexpr uint32_t minCalibrationCount140 = 50;
+#endif
+  if (c140 < minCalibrationCount140 || c240 <= c140 || c340 <= c240 || c340 > 1500) {
     return false;
   }
   uint32_t *block = hs02StockPageBegin();
@@ -175,7 +220,7 @@ TemperatureType_t TipThermoModel::convertuVToDegCx10(uint32_t tipuVDelta) {
     // cancels out since the same constants were used to produce tipuVDelta.
     //   countX10 = uV * OP_AMP_GAIN_STAGE * 4096 * 10 / (ADC_VDD_MV * 1000)
     //            = uV * (233472/33) / 10000 = uV * 0.70749 for the 57x gain stage
-    const uint32_t countX10 = (tipuVDelta * ((OP_AMP_GAIN_STAGE * 4096) / 33)) / 10000;
+    const uint32_t countX10 = (stockRawTipuV(tipuVDelta) * ((OP_AMP_GAIN_STAGE * 4096) / 33)) / 10000;
 
     // Stock piecewise-linear curve; last segment also extrapolates above 340C.
     uint32_t tempX10;
@@ -186,10 +231,11 @@ TemperatureType_t TipThermoModel::convertuVToDegCx10(uint32_t tipuVDelta) {
     } else {
       tempX10 = 2400 + ((countX10 - adcCount240 * 10) * 100) / (adcCount340 - adcCount240);
     }
-    // The stock curve outputs ABSOLUTE tip temperature (factory calibration was done
-    // at ~25C ambient, baked into the curve), but this function must return the
-    // delta above the handle; the caller adds the handle temperature back on top.
-    return (tempX10 > 250) ? (tempX10 - 250) : 0;
+    // The stock curve outputs absolute tip temperature; the generic caller adds
+    // the current handle sensor value back on top. Cancel that actual value rather
+    // than assuming a fixed 25C ambient offset.
+    const TemperatureType_t handleTempCx10 = getHandleTemperature(0);
+    return (tempX10 > handleTempCx10) ? (tempX10 - handleTempCx10) : 0;
   }
 
   // The MCU die sensor remains around 41-43C and is not the connector's cold
