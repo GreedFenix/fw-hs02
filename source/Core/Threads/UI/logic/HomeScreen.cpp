@@ -9,6 +9,15 @@
 bool showExitMenuTransition = false;
 
 #if defined(LCD_160x80)
+// The home screen is up ~0.25 s after power-up, before USB-PD has necessarily raised the supply
+// from 5 V and the tip amplifier has settled. Don't report that as a fault for the first 2 s.
+bool supplySettling() {
+  if (xTaskGetTickCount() >= 2 * TICKS_SECOND) {
+    return false;
+  }
+  return getInputVoltageX10(getSettingValue(SettingsOptions::VoltageDiv), 0) < lookupVoltageLevel() || isTipDisconnected();
+}
+
 // HS-02: FNIRSI-style standby. OK = start heating, hold OK (or both +/-) = settings,
 // +/- = change the target (held: repeat). The heater is always off here.
 static OperatingMode handleHomeButtonsHS02(const ButtonState buttons, guiContext *cxt) {
@@ -116,7 +125,9 @@ OperatingMode drawHomeScreen(const ButtonState buttons, guiContext *cxt) {
   uint32_t       tipTemp      = TipThermoModel::getTipInC();
 
 #if defined(LCD_160x80)
-  if (undervoltage) {
+  if (supplySettling()) {
+    ui_draw_home_gauge_settling();
+  } else if (undervoltage) {
     ui_draw_warning_undervoltage_idle();
   } else {
     ui_draw_home_gauge_idle(tipTemp);

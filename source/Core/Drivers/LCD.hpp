@@ -32,6 +32,8 @@
 class LCD {
 public:
   static void initialize(); // Startup the I2C coms (brings screen out of reset etc)
+  // Blocks until `lead` ticks before the panel may be lit after initialize(). No-op later on.
+  static void waitUntilReady(TickType_t lead = 0);
   // Draw the buffer out to the LCD if any content has changed.
   static void refresh(const bool force = false) {
     if (colorModeActive) {

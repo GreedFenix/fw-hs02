@@ -127,13 +127,15 @@ void FRToSSPI::sendCmdChain(const FRToSSPI::SPI_CMD *commands, size_t length) {
 }
 
 // TODO: move it elsewhere
+// Only pulses the reset line (the ST7735 needs >= 10 us low). The 120 ms the panel then needs
+// before SLPOUT are not spent here: this runs before the scheduler, so the rest of the start-up
+// uses that time and init() waits for whatever is left of it.
 void FRToSSPI::sendLcdReset(void) {
   LCD_RST_HIGH();
-  lcdDelayMs(10);
+  lcdDelayMs(1);
   LCD_RST_LOW();
-  lcdDelayMs(10);
+  lcdDelayMs(1);
   LCD_RST_HIGH();
-  lcdDelayMs(120);
 }
 
 bool FRToSSPI::lock() {
@@ -150,4 +152,12 @@ void FRToSSPI::unlock() {
   xSemaphoreGive(xSemaphore);
 }
 
-void FRToSSPI::init() { sendLcdReset(); }
+// Waits until the panel accepts SLPOUT. The reset was released before tick 0 (see preRToSInit()),
+// so the tick count is a lower bound of the time since then.
+void FRToSSPI::init() {
+  constexpr TickType_t resetDone = pdMS_TO_TICKS(125); // 120 ms + margin
+  const TickType_t     now       = xTaskGetTickCount();
+  if (now < resetDone) {
+    vTaskDelay(resetDone - now);
+  }
+}

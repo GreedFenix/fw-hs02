@@ -28,6 +28,7 @@ int main(int argc, char **argv) {
   home("boost", 402, 330, 910, 200, 0, 2);
   home("shorted", 0, 330, 0, 200, 2, 0);
   home("lowvolt", 27, 330, 0, 50, 0, 0);
+  home("settling", 0, 330, 0, 50, 0, 4);
   scr("warn_accel", []{ ui_draw_warning(HS02_WARN_NO_ACCEL); });
   scr("warn_pd", []{ ui_draw_warning(HS02_WARN_NO_PD); });
   scr("reset", []{ ui_draw_menu_confirm(kResetTitle(), kResetLine1(), kResetLine2(), kConfirmHint(), true); });

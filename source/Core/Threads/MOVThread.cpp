@@ -207,7 +207,7 @@ void startMOVTask(void const *argument __unused) {
     int32_t threshold = movementThresholdForSensitivity(getSettingValue(SettingsOptions::Sensitivity));
     readAccelerometer(tx, ty, tz, rotation);
     if (getSettingValue(SettingsOptions::OrientationMode) == 2) {
-      if (rotation != ORIENTATION_FLAT) {
+      if (rotation != ORIENTATION_FLAT && Display::isInitDone()) { // the panel init would undo it
         Display::setRotation(rotation == ORIENTATION_LEFT_HAND); // link the data through
       }
     }

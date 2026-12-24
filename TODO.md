@@ -5,7 +5,7 @@
 - [ ] Brief highlight of the target when it changes
 - [ ] 12 px footer text, alternating standby hints, menu scroll bar
 - [ ] Colour versions of the remaining classic screens (legacy menu, diagnostics)
-- [ ] Verify on hardware: boot splash visibility, menu firmware-update flag on HS-02B, PD renegotiation on CFG change
+- [ ] Verify on hardware: fast start (first frame clean, no white flash), menu firmware-update flag on HS-02B, PD renegotiation on CFG change
 
 ---
 

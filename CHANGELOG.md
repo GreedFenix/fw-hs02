@@ -4,6 +4,18 @@ All notable changes of **HS-02 Modern UI** (on top of [MYMDO/IronOS-FNIRSI-HS-02
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-24
+
+### Changed
+- **Much faster start**: the home screen appears about 0.25 s after the firmware starts instead of about 3.3 s
+  (calculated from the start-up delays). The boot animation is gone, the display is reset once instead of three times,
+  and the rest of the start-up runs while the panel powers up.
+- Buttons held while plugging the iron in are ignored until released. While USB-PD is still raising the voltage
+  (first 2 s), standby shows `---` instead of a low-voltage or "No tip" alert, and auto-start waits for the supply.
+
+### Fixed
+- An iron powered up without a tip kept reporting "No tip" after one was inserted, until the next power cycle.
+
 ## [1.1.1] — 2026-12-24
 
 ### Fixed

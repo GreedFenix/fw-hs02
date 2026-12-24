@@ -4,7 +4,7 @@
 #include "ui_drawing.hpp"
 
 static bool showStartupWarning(const char *warning, const ButtonState buttons, guiContext *cxt) {
-  // GUIThread enables the HS-02 backlight after this warning frame is flushed.
+  // Tells GUIThread that this start-up step drew a frame (HS-02: flush it and light the panel).
   cxt->scratch_state.state7 = 1;
   return warnUser(warning, buttons);
 }

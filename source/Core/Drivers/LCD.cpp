@@ -30,6 +30,8 @@ uint32_t LCD::displayChecksum;
 bool     LCD::colorModeActive = false;
 uint8_t  LCD::loopCounter;
 
+static TickType_t sleepOutTick = 0; // when the panel was told to leave sleep mode
+
 // True (non-inverted) RGB565 colours; refreshColor() sends each one unchanged because the panel
 // runs non-inverted at runtime (DisplayInversion defaults to off). Index 0 stays background so
 // clearScreenColor()'s memset(0) blanks to it.
@@ -75,11 +77,8 @@ uint32_t         LCD::paletteHash       = 0;
 const FRToSSPI::SPI_CMD lcdInitCmdRotR = {ST7735_MADCTL, FRToSSPI::SPI_CMD_PAYLOAD, 1, (uint8_t[]){0x88}};
 const FRToSSPI::SPI_CMD lcdInitCmdRotL = {ST7735_MADCTL, FRToSSPI::SPI_CMD_PAYLOAD, 1, (uint8_t[]){0x48}};
 
-// LCD initialization
+// LCD initialization, sent after SLPOUT (see LCD::initialize())
 const FRToSSPI::SPI_CMD lcdInitCmds[] = {
-    {ST7735_SWRESET, FRToSSPI::SPI_CMD_DELAY_MS, 150,                                                                                                        NULL},
-    { ST7735_SLPOUT, FRToSSPI::SPI_CMD_DELAY_MS, 200,                                                                                                        NULL},
-
     {ST7735_FRMCTR1,  FRToSSPI::SPI_CMD_PAYLOAD,   3,                                                                               (uint8_t[]){0x05, 0x3A, 0x3A}},
     {ST7735_FRMCTR2,  FRToSSPI::SPI_CMD_PAYLOAD,   3,                                                                               (uint8_t[]){0x05, 0x3A, 0x3A}},
     {ST7735_FRMCTR3,  FRToSSPI::SPI_CMD_PAYLOAD,   6,                                                             (uint8_t[]){0x05, 0x3A, 0x3A, 0x05, 0x3A, 0x3A}},
@@ -99,8 +98,8 @@ const FRToSSPI::SPI_CMD lcdInitCmds[] = {
     lcdInitCmdRotR,
     { ST7735_COLMOD,  FRToSSPI::SPI_CMD_PAYLOAD,   1,                                                                                           (uint8_t[]){0x05}},
 
-    {  ST7735_NORON, FRToSSPI::SPI_CMD_DELAY_MS,  10,                                                                                                        NULL},
-    { ST7735_DISPON, FRToSSPI::SPI_CMD_DELAY_MS, 100,                                                                                                        NULL},
+    {  ST7735_NORON,  FRToSSPI::SPI_CMD_PAYLOAD,   0,                                                                                                        NULL},
+    { ST7735_DISPON,  FRToSSPI::SPI_CMD_PAYLOAD,   0,                                                                                                        NULL},
 };
 
 FRToSSPI::SPI_CMD lcdSetAreaCmds[] = {
@@ -145,10 +144,22 @@ void LCD::initialize() {
   }
 
   FRToSSPI::init();
+  // The hardware reset already restored the defaults, so no SWRESET (and its wait) is needed.
+  FRToSSPI::sendCmd(ST7735_SLPOUT);
+  sleepOutTick = xTaskGetTickCount();
+  vTaskDelay(pdMS_TO_TICKS(10)); // commands are accepted 5 ms after SLPOUT
   FRToSSPI::sendCmdChain(lcdInitCmds, sizeof(lcdInitCmds) / sizeof(*lcdInitCmds));
 
-  // Keep the backlight off until the first meaningful frame is ready. The boot
-  // logo is a full-screen image, so an intermediate GRAM clear is unnecessary.
+  // The panel supplies are still settling (see waitUntilReady()): registers and pixels can
+  // already be written, but keep the backlight off until the first meaningful frame is ready.
+}
+
+void LCD::waitUntilReady(TickType_t lead) {
+  constexpr TickType_t settleTicks = pdMS_TO_TICKS(120); // SLPOUT to stable panel supplies
+  const TickType_t     elapsed     = xTaskGetTickCount() - sleepOutTick;
+  if (elapsed + lead < settleTicks) {
+    vTaskDelay(settleTicks - lead - elapsed);
+  }
 }
 
 void LCD::setFramebuffer(uint8_t *buffer) {

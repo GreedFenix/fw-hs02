@@ -73,6 +73,7 @@ struct guiContext {
 OperatingMode gui_SolderingSleepingMode(const ButtonState buttons, guiContext *cxt); // Sleep mode
 OperatingMode gui_solderingMode(const ButtonState buttons, guiContext *cxt);         // Main mode for hot pointy tool
 OperatingMode gui_solderingTempAdjust(const ButtonState buttons, guiContext *cxt);   // For adjusting the setpoint temperature of the iron
+bool          supplySettling(); // HS-02: just powered up, input voltage / tip reading not valid yet
 OperatingMode drawHomeScreen(const ButtonState buttons, guiContext *cxt);            // IDLE / Home screen
 OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt);          //
 OperatingMode gui_modernMenu(const ButtonState buttons, guiContext *cxt);            // HS-02 colour settings menu

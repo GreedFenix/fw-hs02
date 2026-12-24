@@ -421,6 +421,18 @@ void ui_draw_home_gauge_idle(TemperatureType_t tipTemp) {
   drawFooterHint(Hs02UiText::kHintHeat());
 }
 
+// Standby without readings: shown right after power-up while the supply is still negotiating.
+void ui_draw_home_gauge_settling() {
+  applyTheme(kStandby);
+  drawStatusPill(Hs02UiText::kStandby());
+  drawSupplyVoltage();
+  drawHeroTemperature(0, true);
+  const TemperatureType_t target = getSettingValue(SettingsOptions::SolderingTemp);
+  char                    caption[24];
+  drawTarget(targetCaption(target, caption), target);
+  drawProgress(0);
+}
+
 // Heater load as 0..1000 of the effective power limit (Settings > Tip > Max power).
 static uint16_t powerLoadX1000(uint32_t x10Watt) {
   uint32_t limitW = getSettingValue(SettingsOptions::PowerLimit);
@@ -468,36 +480,6 @@ void ui_draw_home_gauge_soldering(bool boostModeOn) {
   }
   drawPower(x10Watt);
   drawSleepCountdown();
-}
-
-// Boot splash: status pill + version, the model name in the hero face, the segment bar
-// filling up and a "Загрузка  73%" footer. Turns green ("Готов") once the bar is full.
-void ui_draw_boot_screen(uint16_t progressX1000) {
-#if defined(MODEL_HS02A)
-  const char *model = "HS-02A";
-#elif defined(MODEL_HS02B)
-  const char *model = "HS-02B";
-#else
-  const char *model = "HS-02";
-#endif
-  if (progressX1000 > 1000) {
-    progressX1000 = 1000;
-  }
-  const bool done = progressX1000 >= 1000;
-  applyTheme(done ? kReadyC : kHeatingC);
-  drawStatusPill(done ? Hs02UiText::kReady() : Hs02UiText::kBootPill());
-
-  const uint8_t versionW = textWidth(Hs02ModernFont::kLabel, BUILD_VERSION);
-  drawText(Hs02ModernFont::kLabel, BUILD_VERSION, kScreenW - kMargin - versionW, topFor(Hs02ModernFont::kLabel, 13), kGrayIdx);
-
-  drawText(Hs02ModernFont::kHero, model, kMargin, topFor(Hs02ModernFont::kHero, kValueBaseline), kInk, kEdgeIdx);
-  drawProgress(progressX1000);
-
-  drawFooterHint(Hs02UiText::kBooting());
-  char text[6];
-  append(formatUnsigned(text, progressX1000 / 10), "%");
-  const uint8_t pctW = textWidth(Hs02ModernFont::kValue, text);
-  drawText(Hs02ModernFont::kValue, text, kScreenW - kMargin - pctW, topFor(Hs02ModernFont::kValue, kFooterBaseline), kInk, kEdgeIdx);
 }
 
 void ui_draw_home_gauge_sleep(TemperatureType_t tipTemp) {

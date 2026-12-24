@@ -3,7 +3,6 @@
 
 usage: make_images.py <frames_dir> <docs_images_dir> <font_dir>
   frames_dir/{ru,en}/*.ppm  ->  docs_images_dir/{ru,en}/<screen>.png (framed, 3x)
-                                docs_images_dir/{ru,en}/boot.gif
                                 docs_images_dir/banner-{ru,en}.png  (1280x640 social preview)
 """
 import sys
@@ -75,12 +74,7 @@ def main():
         dst = out_root / lang
         dst.mkdir(parents=True, exist_ok=True)
         for ppm in sorted(src.glob("*.ppm")):
-            if ppm.stem.startswith("boot_"):
-                continue
             frame(load(ppm)).save(dst / f"{ppm.stem}.png", optimize=True)
-        boot = [frame(load(p), transparent=False).convert("RGB") for p in sorted(src.glob("boot_*.ppm"))]
-        boot += [boot[-1]] * 14  # hold the green "Ready" frame
-        boot[0].save(dst / "boot.gif", save_all=True, append_images=boot[1:], duration=50, loop=0, optimize=True)
         banner(src, out_root / f"banner-{lang}.png", fonts, subtitles[lang])
 
 

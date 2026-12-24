@@ -125,7 +125,7 @@ motion-sleep), which is why V2.1 "holds temperature more aggressively".
 ## HS-02 Modern UI layer (this repository)
 
 - **Colour UI**: everything colour lives in `Core/Threads/UI/drawing/color_160x80/draw_home_gauge.cpp`
-  (gauge screens, boot splash, menu, alerts, calibration). Text comes from `Hs02UiStrings.hpp`
+  (gauge screens, menu, alerts, calibration). Text comes from `Hs02UiStrings.hpp`
   (`HS02_TEXT(name, en, ru)` → `Hs02UiText::name()`), glyphs from the generated `Hs02ModernFont.hpp`
   (`tools/hs02-ui-fonts/gen_modern_font.py`; re-run after editing strings). Language at run time:
   `SettingsOptions::HS02UiLanguage` (0 auto via `TranslationLanguageCode`, 1 RU, 2 EN).

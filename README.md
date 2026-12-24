@@ -56,8 +56,6 @@ Every image below is rendered by the **real firmware drawing code** (see [Screen
   </tr>
 </table>
 
-<p align="center"><img src="docs/images/en/boot.gif" width="420" alt="Boot animation"><br><sub>Boot splash: the segments fill up, then turn green.</sub></p>
-
 ## Controls
 
 The HS-02 has three buttons: **+**, **−** and **OK** (the +/− roles can be swapped in *System → +/− buttons*).

@@ -106,7 +106,6 @@ void Display::drawBitmapColor(const uint8_t *bitmap, uint8_t width, uint8_t heig
 }
 
 void ui_draw_home_gauge_soldering(bool boostModeOn);
-void ui_draw_boot_screen(uint16_t progressX1000);
 
 // Include the actual committed UI implementation, not a copied browser version.
 #include "../../../../source/Core/Threads/UI/drawing/color_160x80/draw_home_gauge.cpp"
@@ -118,7 +117,7 @@ void hs02_ui_set_state(uint16_t tip, uint16_t target, uint16_t boost, uint16_t w
 }
 void hs02_ui_set_tip_microvolts(uint16_t tipMicrovolts) { state.tipMicrovolts = tipMicrovolts; }
 void hs02_ui_render(uint8_t mode) {
-  Display::clearColor(); if (mode == 0) ui_draw_home_gauge_idle(state.tip); else if (mode == 1) ui_draw_home_gauge_soldering(false); else if (mode == 2) ui_draw_home_gauge_soldering(true); else if (mode == 3) ui_draw_home_gauge_sleep(state.tip); else ui_draw_boot_screen(state.tip);
+  Display::clearColor(); if (mode == 0) ui_draw_home_gauge_idle(state.tip); else if (mode == 1) ui_draw_home_gauge_soldering(false); else if (mode == 2) ui_draw_home_gauge_soldering(true); else if (mode == 3) ui_draw_home_gauge_sleep(state.tip); else ui_draw_home_gauge_settling();
 }
 const uint8_t *hs02_ui_framebuffer() { return frame; }
 uint32_t hs02_ui_framebuffer_size() { return sizeof(frame); }

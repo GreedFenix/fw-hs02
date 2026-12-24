@@ -63,6 +63,10 @@ void startPIDTask(void const *argument __unused) {
   while (preStartChecks() == 0) {
     resetWatchdog();
     ulTaskNotifyTake(pdTRUE, 2000);
+    // Keep the filters moving, otherwise a bad first reading (no tip yet, supply still rising)
+    // would be reported until the next power cycle.
+    TipThermoModel::getTipInC(true);
+    getInputVoltageX10(getSettingValue(SettingsOptions::VoltageDiv), 1);
   }
 // Wait for PD if its in the middle of negotiation
 #ifdef POW_PD

@@ -82,15 +82,5 @@ int main(int argc, char **argv) {
   Display::clearColor();
   ui_draw_warning(HS02_WARN_RUNAWAY);
   dump("warn_runaway");
-
-  // Boot animation frames (same easing as BSP showBootLogo()).
-  for (int f = 0; f <= 24; f++) {
-    const uint32_t t = f * 1000 / 24, e = t * t * (3000 - 2 * t) / 1000000;
-    hs02_ui_set_state((uint16_t)e, 330, 420, 0, 200, 0, 0);
-    hs02_ui_render(4);
-    char name[32];
-    snprintf(name, sizeof name, "boot_%02d", f);
-    dump(name);
-  }
   return 0;
 }

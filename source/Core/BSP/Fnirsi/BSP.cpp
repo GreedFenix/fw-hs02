@@ -421,37 +421,6 @@ uint16_t getTipInertia() {
   return TIP_THERMAL_INERTIA;
 }
 
-// Animated boot splash drawn by the colour UI (ui_draw_boot_screen in draw_home_gauge.cpp):
-// the segment bar fills with an ease-in-out curve over ~1.2 s, then holds briefly.
-// Any button press skips it (after ~0.6 s). Replaced the former 25 KB bitmap logo.
-void ui_draw_boot_screen(uint16_t progressX1000);
-
-void showBootLogo(void) {
-  constexpr uint8_t    frames     = 24;
-  constexpr TickType_t frameTicks = TICKS_SECOND / 20;
-  LCD::setColorMode(true);
-  for (uint8_t f = 0; f <= frames; f++) {
-    const uint32_t t     = (uint32_t)f * 1000 / frames;           // 0..1000 linear
-    const uint32_t eased = t * t * (3000 - 2 * t) / 1000000;      // smoothstep, 0..1000
-    LCD::clearScreenColor();
-    ui_draw_boot_screen((uint16_t)eased);
-    LCD::refresh(true);
-    if (f == 0) {
-      // Let the panel scan the first frame before the backlight comes on (no white flash).
-      vTaskDelay(TICKS_SECOND / 60);
-      LCD::setBrightness(getSettingValue(SettingsOptions::DisplayBrightness));
-    }
-    // Always poll (keeps the button state machine in sync), but only allow skipping after
-    // ~0.6 s so a press/release still in flight from power-up can't hide the splash.
-    const ButtonState buttons = getButtonState();
-    if (f >= 12 && buttons != BUTTON_NONE) {
-      return;
-    }
-    vTaskDelay(frameTicks);
-  }
-  waitForButtonPressOrTimeout(TICKS_SECOND * 2 / 3);
-}
-
 bool getFUS302IRQLow() { return false; }
 
 void unstick_I2C() { /* What is brown and sticky? A stick. */ }

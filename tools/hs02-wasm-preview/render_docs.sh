@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerates the README screenshots / GIFs from the production drawing code.
-#   tools/hs02-wasm-preview/render_docs.sh          -> docs/images/{ru,en}/*.png, boot.gif, banner
+#   tools/hs02-wasm-preview/render_docs.sh          -> docs/images/{ru,en}/*.png, banner
 # Needs: g++, python3 + Pillow. bdflib is optional (only CJK fonts need it; a stub is used).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"

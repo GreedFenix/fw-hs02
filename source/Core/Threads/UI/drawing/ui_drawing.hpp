@@ -29,8 +29,8 @@ void ui_draw_soldering_profile_advanced(TemperatureType_t tipTemp, TemperatureTy
 void ui_draw_home_gauge_idle(TemperatureType_t tipTemp);
 void ui_draw_home_gauge_soldering(bool boostModeOn);
 void ui_draw_home_gauge_sleep(TemperatureType_t tipTemp);
-// Boot splash in the same style; progressX1000 = 0..1000 drives the segment bar.
-void ui_draw_boot_screen(uint16_t progressX1000);
+// Standby without readings, for the first moments after power-up (see supplySettling()).
+void ui_draw_home_gauge_settling();
 // HS-02 colour settings menu. Up to HS02_MENU_ROWS rows; `selected` is the row with the cursor.
 struct Hs02MenuRow {
   const char *label;
