@@ -8,14 +8,15 @@
 #include "render_docs.cpp"
 #undef main
 #include <string>
+#include <algorithm>
 #include <vector>
 #include <functional>
 struct It { std::string l, v; int f; };
-static void menu(const char *file, const char *title, std::vector<It> items, int cur, bool edit=false) {
-  int n = items.size(), first = (n <= 3 || cur == 0) ? 0 : (cur >= n - 1 ? n - 3 : cur - 1);  // as ModernMenu.cpp
-  Hs02MenuRow rows[3]; int c = 0;
-  for (int i = first; i < n && c < 3; i++, c++) rows[c] = {items[i].l.c_str(), items[i].v.c_str(), (uint8_t)items[i].f};
-  Display::clearColor(); ui_draw_menu(title, cur, n, rows, c, cur - first, edit); dump(file);
+static void menu(const char *file, std::vector<It> items, int cur, bool edit=false) {
+  const int n = items.size(), last = std::max(0, n - HS02_MENU_ROWS), first = std::min(std::max(0, cur - 1), last);  // as ModernMenu.cpp
+  Hs02MenuRow rows[HS02_MENU_ROWS]; int c = 0;
+  for (int i = first; i < n && c < HS02_MENU_ROWS; i++, c++) rows[c] = {items[i].l.c_str(), items[i].v.c_str(), (uint8_t)items[i].f};
+  Display::clearColor(); ui_draw_menu(rows, c, cur - first, edit); dump(file);
 }
 static void home(const char *f, int tip, int target, int w, int v, int fault, int mode) {
   hs02_ui_set_state(tip, target, 420, w, v, 0, fault); hs02_ui_render(mode); dump(f);
@@ -37,11 +38,11 @@ int main(int argc, char **argv) {
   std::vector<It> root = {{kMenuSleep(),"",1},{kMenuTip(),"",1},{kMenuSystem(),"",1},{kMenuAdvanced(),"",1},{kMenuExit(),"",0}};
   std::vector<It> sleep = {{kItemSleepTime(),"5"+mn,0},{kItemSleepTemp(),"150°",0},{kItemShutdown(),"10"+mn,0},{kItemMotion(),"7",0}};
   std::vector<It> tip = {{P+"1","300°",0},{P+"2","330°",0},{P+"3","360°",0},{kItemStep(),"5°",0},{kItemPower(),S("60 ")+kWatt(),0},{kItemVoltage(),S("20 ")+kVolt(),0},{kItemCalib(),"",1},{kItemCalReset(),"",0}};
-  std::vector<It> sys = {{kItemSound(),"5",0},{kItemBright(),"9",0},{kItemHand(),kValAuto(),0},{kItemButtons(),kValNormal(),0},{kItemLanguage(),kValLangAuto(),0},{kItemUpdate(),"",0},{kItemReset(),"",0},{kItemVersion(),BUILD_VERSION,0}};
+  std::vector<It> sys = {{kItemSound(),"5",0},{kItemBright(),"9",0},{kItemHand(),kValAuto(),0},{kItemButtons(),kValNormal(),0},{kItemLanguage(),kValLangAuto(),0},{kItemInvert(),kValOff(),0},{kItemUpdate(),"",0},{kItemReset(),"",0},{kItemVersion(),BUILD_VERSION,0}};
   std::vector<It> adv = {{kItemIronOS(),"",0},{kItemDiag(),"",0}};
-  menu("root0", kMenuTitle(), root, 0); menu("root4", kMenuTitle(), root, 4);
-  menu("sleep0", kMenuSleep(), sleep, 0); menu("sleep3", kMenuSleep(), sleep, 3);
-  menu("tip0", kMenuTip(), tip, 0); menu("tip1e", kMenuTip(), tip, 1, true); menu("tip4", kMenuTip(), tip, 4); menu("tip7", kMenuTip(), tip, 7);
-  menu("sys0", kMenuSystem(), sys, 0); menu("sys4", kMenuSystem(), sys, 4); menu("sys7", kMenuSystem(), sys, 7);
-  menu("adv0", kMenuAdvanced(), adv, 0);
+  menu("root0", root, 0); menu("root4", root, 4);
+  menu("sleep0", sleep, 0); menu("sleep3", sleep, 3);
+  menu("tip0", tip, 0); menu("tip1e", tip, 1, true); menu("tip4", tip, 4); menu("tip7", tip, 7);
+  menu("sys0", sys, 0); menu("sys4", sys, 4); menu("sys7", sys, 8);
+  menu("adv0", adv, 0);
 }

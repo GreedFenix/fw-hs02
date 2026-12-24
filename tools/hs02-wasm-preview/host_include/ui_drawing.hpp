@@ -28,7 +28,8 @@ struct Hs02MenuRow {
   uint8_t     flags;
 };
 enum Hs02MenuRowFlags : uint8_t { HS02_ROW_SUBMENU = 1 };
-void ui_draw_menu(const char *title, uint8_t position, uint8_t count, const Hs02MenuRow *rows, uint8_t rowCount, uint8_t selected, bool editing);
+constexpr uint8_t HS02_MENU_ROWS = 4; // rows that fit on the screen
+void ui_draw_menu(const Hs02MenuRow *rows, uint8_t rowCount, uint8_t selected, bool editing);
 void ui_draw_menu_confirm(const char *title, const char *line1, const char *line2, const char *hint, bool danger);
 void ui_draw_alert(const char *title, const char *line1, const char *line2, const char *hint, uint32_t accentRgb);
 enum Hs02Warning : uint8_t { HS02_WARN_SETTINGS_RESET, HS02_WARN_NO_ACCEL, HS02_WARN_NO_PD, HS02_WARN_RUNAWAY };

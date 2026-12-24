@@ -4,11 +4,14 @@
 `source/Core/Threads/UI/drawing/color_160x80/Hs02ModernFont.hpp` for the colour
 home / soldering / sleep screens (`draw_home_gauge.cpp`).
 
-Re-run it after changing any text in `Hs02UiStrings.hpp` (only the glyphs used there
+Curved, diagonal and dense glyphs of the small faces are drawn by hand in `small_glyphs.txt`
+(plain `#`/`.` bitmaps); everything else is rendered from Inter.
+
+Re-run it after changing `small_glyphs.txt` or any text in `Hs02UiStrings.hpp` (only the glyphs used there
 are embedded):
 
 ```sh
-pip install pillow
+pip install freetype-py
 python3 tools/hs02-ui-fonts/gen_modern_font.py
 ```
 

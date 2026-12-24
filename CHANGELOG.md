@@ -4,10 +4,21 @@ All notable changes of **HS-02 Modern UI** (on top of [MYMDO/IronOS-FNIRSI-HS-02
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-24
+
+### Changed
+- **Settings menu**: the title pill and the position counter are gone, so four rows fit on the screen instead of three.
+- The iron now reports the release number (boot splash, *System → Version*) instead of `v1.05`.
+
 ### Fixed
+- **Handle temperature below 0 °C** no longer wraps to about 6553 °C, which made the tip reading bogus and stopped the
+  iron from heating.
 - *System → Invert colours*: the colour inversion setting was missing from the colour menu, so a value left on by an
   older firmware turned the whole screen into a negative and could only be switched off in the classic IronOS menu.
   It applies immediately, and *Factory reset* now also restores normal colours without a restart.
+- **Uneven UI text**: small text (pill, hints, menu, values) mixed 1 px and 2 px strokes. The Inter glyphs are now
+  fitted to the pixel grid, and curved, diagonal and dense glyphs are drawn by hand (`small_glyphs.txt`), so strokes
+  have an even weight. A few strings were shortened to fit.
 
 ## [1.0.1] — 2026-11-06
 

@@ -513,31 +513,23 @@ void ui_draw_home_gauge_sleep(TemperatureType_t tipTemp) {
 // ---------------------------------------------------------------- settings menu
 namespace {
 constexpr uint32_t kMenuAccent = 0x0A84FF; // iOS system blue
-ColorBand          menuBands[4];
-constexpr uint8_t  kRowTop = 18, kRowH = 20;
+ColorBand          menuBands[HS02_MENU_ROWS];
+constexpr uint8_t  kRowH = 20;
+static_assert(HS02_MENU_ROWS * kRowH == 80, "the menu rows fill the screen");
 } // namespace
 
-void ui_draw_menu(const char *title, uint8_t position, uint8_t count, const Hs02MenuRow *rows, uint8_t rowCount, uint8_t selected, bool editing) {
+void ui_draw_menu(const Hs02MenuRow *rows, uint8_t rowCount, uint8_t selected, bool editing) {
   const uint16_t black = rgb565(kBlack), white = rgb565(kWhite), gray = rgb565(kGray), edge = rgb565(kEdge);
   const uint16_t accent = rgb565(kMenuAccent), tint = rgb565(mixRgb(kMenuAccent, kBlack, 70));
-  menuBands[0] = {0, {black, accent, tint, gray}};
-  for (uint8_t r = 0; r < 3; r++) {
+  for (uint8_t r = 0; r < HS02_MENU_ROWS; r++) {
     // Row bands: 0 bg, 1 label, 2 edge (or the cursor tint), 3 value (accent on the cursor row).
-    menuBands[1 + r] = (r == selected) ? ColorBand{(uint8_t)(kRowTop + r * kRowH), {black, white, tint, accent}}
-                                       : ColorBand{(uint8_t)(kRowTop + r * kRowH), {black, white, edge, gray}};
+    menuBands[r] = (r == selected) ? ColorBand{(uint8_t)(r * kRowH), {black, white, tint, accent}}
+                                   : ColorBand{(uint8_t)(r * kRowH), {black, white, edge, gray}};
   }
-  Display::setColorBands(menuBands, 4);
+  Display::setColorBands(menuBands, HS02_MENU_ROWS);
 
-  drawStatusPill(title);
-  char pos[10];
-  char *p = formatUnsigned(pos, position + 1);
-  *p++    = '/';
-  formatUnsigned(p, count);
-  const uint8_t posW = textWidth(Hs02ModernFont::kLabel, pos);
-  drawText(Hs02ModernFont::kLabel, pos, kScreenW - kMargin - posW, topFor(Hs02ModernFont::kLabel, 13), kGrayIdx);
-
-  for (uint8_t r = 0; r < rowCount && r < 3; r++) {
-    const uint8_t y0       = kRowTop + r * kRowH;
+  for (uint8_t r = 0; r < rowCount && r < HS02_MENU_ROWS; r++) {
+    const uint8_t y0       = r * kRowH;
     const bool    cursor   = r == selected;
     const uint8_t edgeIdx  = cursor ? kNoEdge : kEdgeIdx;
     const uint8_t baseline = y0 + 14;

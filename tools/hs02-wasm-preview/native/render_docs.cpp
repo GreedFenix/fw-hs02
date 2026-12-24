@@ -50,21 +50,21 @@ int main(int argc, char **argv) {
   hs02_ui_render(0);
   dump("no_tip");
 
-  Hs02MenuRow root[3] = {{kMenuSleep(), "", HS02_ROW_SUBMENU}, {kMenuTip(), "", HS02_ROW_SUBMENU}, {kMenuSystem(), "", HS02_ROW_SUBMENU}};
+  Hs02MenuRow root[] = {{kMenuSleep(), "", HS02_ROW_SUBMENU}, {kMenuTip(), "", HS02_ROW_SUBMENU}, {kMenuSystem(), "", HS02_ROW_SUBMENU}, {kMenuAdvanced(), "", HS02_ROW_SUBMENU}};
   Display::clearColor();
-  ui_draw_menu(kMenuTitle(), 1, 5, root, 3, 1, false);
+  ui_draw_menu(root, 4, 1, false);
   dump("menu_root");
   char p1[32], p2[32], p3[32];
   snprintf(p1, sizeof p1, "%s 1", kItemPreset());
   snprintf(p2, sizeof p2, "%s 2", kItemPreset());
   snprintf(p3, sizeof p3, "%s 3", kItemPreset());
-  Hs02MenuRow tip[3] = {{p1, "300°", 0}, {p2, "330°", 0}, {p3, "360°", 0}};
+  Hs02MenuRow tip[] = {{p1, "300°", 0}, {p2, "330°", 0}, {p3, "360°", 0}, {kItemStep(), "5°", 0}};
   Display::clearColor();
-  ui_draw_menu(kMenuTip(), 1, 8, tip, 3, 1, true);
+  ui_draw_menu(tip, 4, 1, true);
   dump("menu_edit");
-  Hs02MenuRow sys[3] = {{kItemSound(), "5", 0}, {kItemBright(), "9", 0}, {kItemHand(), kValAuto(), 0}};
+  Hs02MenuRow sys[] = {{kItemSound(), "5", 0}, {kItemBright(), "9", 0}, {kItemHand(), kValAuto(), 0}, {kItemButtons(), kValNormal(), 0}};
   Display::clearColor();
-  ui_draw_menu(kMenuSystem(), 0, 9, sys, 3, 0, false);
+  ui_draw_menu(sys, 4, 0, false);
   dump("menu_system");
   Display::clearColor();
   ui_draw_menu_confirm(kUpdateTitle(), kUpdateLine1(), kUpdateLine2(), kConfirmHint(), false);

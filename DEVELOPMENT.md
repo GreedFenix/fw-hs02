@@ -131,7 +131,7 @@ motion-sleep), which is why V2.1 "holds temperature more aggressively".
   `SettingsOptions::HS02UiLanguage` (0 auto via `TranslationLanguageCode`, 1 RU, 2 EN).
 - **Palettes**: the 2bpp frame has 4 colours per *row band* — call `Display::setColorBands()` every
   frame (bands are re-hashed; a palette-only change forces a refresh). Standard bands: status 0-17,
-  value 18-49, bar 50-57, footer 58-79; the menu uses one band per 20 px row.
+  value 18-49, bar 50-57, footer 58-79; the menu uses one band per 20 px row (four rows, no header).
 - **Modes added**: `OperatingMode::ModernMenu` (`logic/ModernMenu.cpp`), `TipCalibration`
   (`logic/TipCalibration.cpp`). Both are colour screens (`isColorScreenMode`). Legacy menu is still
   reachable as `SettingsMenu` from *Advanced*.

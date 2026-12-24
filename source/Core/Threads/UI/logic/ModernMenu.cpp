@@ -84,16 +84,15 @@ const Item kAdvancedItems[] = {
 };
 
 struct Menu {
-  TextFn      title;
   const Item *items;
   uint8_t     count;
 };
 const Menu kMenus[] = {
-    {kMenuTitle, kRootItems, sizeof(kRootItems) / sizeof(Item)},
-    {kMenuSleep, kSleepItems, sizeof(kSleepItems) / sizeof(Item)},
-    {kMenuTip, kTipItems, sizeof(kTipItems) / sizeof(Item)},
-    {kMenuSystem, kSystemItems, sizeof(kSystemItems) / sizeof(Item)},
-    {kMenuAdvanced, kAdvancedItems, sizeof(kAdvancedItems) / sizeof(Item)},
+    {kRootItems, sizeof(kRootItems) / sizeof(Item)},
+    {kSleepItems, sizeof(kSleepItems) / sizeof(Item)},
+    {kTipItems, sizeof(kTipItems) / sizeof(Item)},
+    {kSystemItems, sizeof(kSystemItems) / sizeof(Item)},
+    {kAdvancedItems, sizeof(kAdvancedItems) / sizeof(Item)},
 };
 
 // ---------------------------------------------------------------- formatting
@@ -377,12 +376,15 @@ OperatingMode gui_modernMenu(const ButtonState buttons, guiContext *cxt) {
   menuId              = st.state1;
   const Menu &shown   = kMenus[menuId];
   cursor              = st.state2;
-  const uint8_t first = (shown.count <= 3 || cursor == 0) ? 0 : (cursor >= shown.count - 1 ? shown.count - 3 : cursor - 1);
-  static char   labels[3][28];
-  static char   values[3][16];
-  Hs02MenuRow   rows[3];
+  // Scroll so that the row above the cursor stays visible, without running past the last item.
+  const uint8_t last  = shown.count > HS02_MENU_ROWS ? shown.count - HS02_MENU_ROWS : 0;
+  const uint8_t above = cursor ? cursor - 1 : 0;
+  const uint8_t first = above < last ? above : last;
+  static char   labels[HS02_MENU_ROWS][28];
+  static char   values[HS02_MENU_ROWS][16];
+  Hs02MenuRow   rows[HS02_MENU_ROWS];
   uint8_t       rowCount = 0;
-  for (uint8_t i = first; i < shown.count && rowCount < 3; i++, rowCount++) {
+  for (uint8_t i = first; i < shown.count && rowCount < HS02_MENU_ROWS; i++, rowCount++) {
     const Item &it = shown.items[i];
     char       *l  = put(labels[rowCount], it.label());
     if (it.labelNumber) {
@@ -397,7 +399,7 @@ OperatingMode gui_modernMenu(const ButtonState buttons, guiContext *cxt) {
     }
     rows[rowCount] = {labels[rowCount], values[rowCount], (uint8_t)(it.kind == Kind::Submenu ? HS02_ROW_SUBMENU : 0)};
   }
-  ui_draw_menu(shown.title(), cursor, shown.count, rows, rowCount, cursor - first, st.state5 != 0);
+  ui_draw_menu(rows, rowCount, cursor - first, st.state5 != 0);
   return OperatingMode::ModernMenu;
 }
 

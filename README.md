@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/yakory777/HS-02/actions/workflows/build.yml"><img src="https://github.com/yakory777/HS-02/actions/workflows/build.yml/badge.svg" alt="Build"></a>
-  <a href="https://github.com/yakory777/HS-02/releases/latest"><img src="https://img.shields.io/github/v/release/yakory777/HS-02?label=firmware" alt="Release"></a>
+  <a href="https://github.com/misikovich/fw-hs02/actions/workflows/build.yml"><img src="https://github.com/misikovich/fw-hs02/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/misikovich/fw-hs02/releases/latest"><img src="https://img.shields.io/badge/firmware-latest%20release-0a84ff" alt="Release"></a>
   <img src="https://img.shields.io/badge/devices-HS--02A%20%7C%20HS--02B-ff9f0a" alt="Devices">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-30d158" alt="License"></a>
 </p>
@@ -17,9 +17,9 @@ A custom [IronOS](https://github.com/Ralim/IronOS) firmware for the **FNIRSI HS-
 
 **What you get**
 
-- 🎨 **A new colour UI** for every everyday screen: standby, heating, ready, cooling, sleep, settings, calibration and warnings, drawn with the Inter typeface and two-level anti-aliasing.
+- 🎨 **A new colour UI** for every everyday screen: standby, heating, ready, cooling, sleep, settings, calibration and warnings, drawn with Inter and small text fitted pixel by pixel to the 160×80 panel.
 - 🕹️ **FNIRSI-style controls**: OK starts heating, +/− change the target (held: accelerating), OK cycles three presets, hold OK to stop or open the settings.
-- ⚙️ **Clear settings menu**: Sleep / Tip / System / Advanced, in English or Russian (switchable at any time), with live preview of brightness and sound.
+- ⚙️ **Clear settings menu**: Sleep / Tip / System / Advanced, four rows per screen, in English or Russian (switchable at any time), with live preview of brightness and sound.
 - 🌡️ **3-point tip calibration** (150 / 250 / 350 °C) against a tip thermometer, stored in the stock format, with the factory values kept for a one-click reset.
 - 🔊 **Buzzer** with adjustable volume: a chime when the tip is ready, clicks for presets and start/stop.
 - 🔌 **USB-PD voltage** selectable (9 / 12 / 15 / 20 V) through the CH224K, like the stock firmware.
@@ -89,7 +89,7 @@ Defaults: presets 300 / 330 / 360 °C, step 5 °C, sleep after 5 min at 150 °C,
 
 ## Flashing
 
-1. Download the firmware from **[Releases](https://github.com/yakory777/HS-02/releases/latest)**:
+1. Download the firmware from **[Releases](https://github.com/misikovich/fw-hs02/releases/latest)**:
 
    | Your iron | Russian | English |
    | :-- | :-- | :-- |
@@ -159,10 +159,10 @@ Any `Translations/translation_*.json` language can be built for the classic Iron
 
 ### Changing texts or fonts
 
-All colour-UI strings live in [`Hs02UiStrings.hpp`](source/Core/Threads/UI/drawing/color_160x80/Hs02UiStrings.hpp), one line per string with the English and Russian text. Only the glyphs actually used are embedded, so after editing text regenerate the font tables:
+All colour-UI strings live in [`Hs02UiStrings.hpp`](source/Core/Threads/UI/drawing/color_160x80/Hs02UiStrings.hpp), one line per string with the English and Russian text. The small text uses hand-drawn glyphs from [`small_glyphs.txt`](tools/hs02-ui-fonts/small_glyphs.txt) (plain `#`/`.` pictures) and Inter for the rest. Only the glyphs actually used are embedded, so after editing text or glyphs regenerate the font tables:
 
 ```bash
-pip install pillow
+pip install freetype-py
 python3 tools/hs02-ui-fonts/gen_modern_font.py
 ```
 
@@ -179,7 +179,7 @@ There is also an interactive browser preview (WebAssembly, needs Emscripten): se
 <details>
 <summary><b>Colour on a 2-bit framebuffer</b></summary>
 
-The ST7735 frame is kept as 2 bits per pixel (3.2 KB of the MCU's 24 KB RAM), i.e. only 4 colours. The screens are laid out in horizontal rows (status pill · value · bar · footer), so the LCD driver gets a palette **per row band** ([`ColorBand.hpp`](source/Core/Drivers/ColorBand.hpp), `LCD::setColorBands`). Each band has its own 4 colours, enough for black, white, grey, the state colour and its tint without extra RAM. Text is Inter rendered at build time to 2-bit glyphs (solid + edge), with the edge painted in a dim colour for cheap anti-aliasing.
+The ST7735 frame is kept as 2 bits per pixel (3.2 KB of the MCU's 24 KB RAM), i.e. only 4 colours. The screens are laid out in horizontal rows (status pill · value · bar · footer), so the LCD driver gets a palette **per row band** ([`ColorBand.hpp`](source/Core/Drivers/ColorBand.hpp), `LCD::setColorBands`). Each band has its own 4 colours, enough for black, white, grey, the state colour and its tint without extra RAM. The big digits are Inter prerendered to 2-bit glyphs (solid + edge), with the edge painted in a dim colour for cheap anti-aliasing. Small text has no edge pixels: its strokes sit exactly on the pixel grid. The settings menu has no header, just four rows with a band each.
 </details>
 
 <details>
