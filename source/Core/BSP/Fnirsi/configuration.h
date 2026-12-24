@@ -69,6 +69,7 @@
 #define ORIENTATION_MODE           2 // 0: Right 1:Left 2:Automatic - Default Automatic
 #define MAX_ORIENTATION_MODE       2 // Up to auto
 #define REVERSE_BUTTON_TEMP_CHANGE 0 // 0:Default 1:Reverse - Reverse the plus and minus button assigment for temperature change
+#define SWAP_BUTTONS_RIGHT_HAND      // Swap the two side buttons in the right-handed orientation, so they match the rotated screen
 
 /**
  * LCD Brightness

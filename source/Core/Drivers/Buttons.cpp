@@ -4,6 +4,7 @@
  *  Created on: 29 May 2020
  *      Author: Ralim
  */
+#include "Display.hpp"
 #include "FreeRTOS.h"
 #include "OperatingModeUtilities.h"
 #include "settingsGUI.hpp"
@@ -32,8 +33,19 @@ ButtonState getButtonState() {
   static TickType_t previousStateChange = 0;
   const TickType_t  timeout             = TICKS_100MS * 4;
   uint8_t           currentState;
+#ifdef SWAP_BUTTONS_RIGHT_HAND
+  // The keys sit left/right of each other, so they trade places when the screen is turned around.
+  // Only follow the rotation while nothing is pressed: swapping mid-press would read as both buttons.
+  static bool swapButtons = false;
+  if (previousState == 0) {
+    swapButtons = !Display::getRotation(); // getRotation() is true when left-handed
+  }
+  currentState = (swapButtons ? getButtonB() : getButtonA()) << 0;
+  currentState |= (swapButtons ? getButtonA() : getButtonB()) << 1;
+#else
   currentState = (getButtonA()) << 0;
   currentState |= (getButtonB()) << 1;
+#endif
   currentState |= (getButtonOK()) << 2; // Dedicated OK button (0 on 2-button devices)
 
   if (currentState) {

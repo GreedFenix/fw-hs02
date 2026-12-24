@@ -4,6 +4,12 @@ All notable changes of **HS-02 Modern UI** (on top of [MYMDO/IronOS-FNIRSI-HS-02
 
 ## [Unreleased]
 
+## [1.1.1] — 2026-12-24
+
+### Fixed
+- The +/− buttons were inverted when the iron is held in the right hand: they now follow the screen orientation
+  (*Right*, *Left* or *Auto*). *System → +/− buttons* still reverses them on top of that.
+
 ## [1.1.0] — 2026-12-24
 
 ### Changed
