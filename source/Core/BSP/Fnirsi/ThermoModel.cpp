@@ -195,7 +195,9 @@ TemperatureType_t TipThermoModel::convertuVToDegCx10(uint32_t tipuVDelta) {
   // The MCU die sensor remains around 41-43C and is not the connector's cold
   // junction temperature. Use the measured absolute-temperature curve, then
   // cancel the handle value which the generic caller adds back.
-  const uint32_t handleTempCx10 = getHandleTemperature(0);
-  const uint32_t tipTempCx10    = fallbackTipTempCx10(tipuVDelta);
+  // Signed maths: the handle can be below 0C, which makes the delta larger than
+  // the absolute tip temperature.
+  const TemperatureType_t handleTempCx10 = getHandleTemperature(0);
+  const TemperatureType_t tipTempCx10    = fallbackTipTempCx10(tipuVDelta);
   return (tipTempCx10 > handleTempCx10) ? tipTempCx10 - handleTempCx10 : 0;
 }

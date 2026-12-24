@@ -14,7 +14,6 @@ void ui_draw_debug_menu(const uint8_t item_number) {
   Display::setCursor(0, 24);                                  // second line
   Display::print(DebugMenu[item_number], FontStyle::SMALL);
   Display::setCursor(LCD_WIDTH - 6 * FONT_SMALL_WIDTH, 48); // third line
-  uint16_t tmp;
   switch (item_number) {
   case 0: // Build Date
     break;
@@ -51,11 +50,19 @@ void ui_draw_debug_menu(const uint8_t item_number) {
     Display::printNumber(TipThermoModel::getTipInC(), 5, FontStyle::SMALL);
     break;
   case 6: // Handle Temp in °C
-    tmp = getHandleTemperature(0);
-    Display::printNumber(tmp / 10, 4, FontStyle::SMALL);
+  {
+    int32_t handleTemp = getHandleTemperature(0);
+    uint8_t places     = 4;
+    if (handleTemp < 0) {
+      // The minus sign takes one digit's place, the line only has room for 6 characters
+      Display::print(SmallSymbolMinus, FontStyle::SMALL);
+      handleTemp = -handleTemp;
+      places     = 3;
+    }
+    Display::printNumber(handleTemp / 10, places, FontStyle::SMALL);
     Display::print(SmallSymbolDot, FontStyle::SMALL);
-    Display::printNumber(tmp % 10, 1, FontStyle::SMALL);
-    break;
+    Display::printNumber(handleTemp % 10, 1, FontStyle::SMALL);
+  } break;
   case 7: // Max Temp Limit in °C
     Display::printNumber(TipThermoModel::getTipMaxInC(), 5, FontStyle::SMALL);
     break;

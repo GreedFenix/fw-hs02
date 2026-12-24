@@ -49,7 +49,7 @@ uint16_t getADCHandleTemp(uint8_t sample) {
   return filter.average();
 }
 
-uint16_t getHandleTemperature(uint8_t sample) {
+int16_t getHandleTemperature(uint8_t sample) {
   // Temperature slope is 0.004V per 1C
   // ADC reports 13107 (1.32V) at 25C
   // That gives roughly 39.7 counts per 1C
