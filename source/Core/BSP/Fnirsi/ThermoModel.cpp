@@ -235,7 +235,8 @@ TemperatureType_t TipThermoModel::convertuVToDegCx10(uint32_t tipuVDelta) {
     // the current handle sensor value back on top. Cancel that actual value rather
     // than assuming a fixed 25C ambient offset.
     const TemperatureType_t handleTempCx10 = getHandleTemperature(0);
-    return (tempX10 > handleTempCx10) ? (tempX10 - handleTempCx10) : 0;
+    const int32_t           tipDeltaCx10   = (int32_t)tempX10 - (int32_t)handleTempCx10;
+    return (tipDeltaCx10 > 0) ? (TemperatureType_t)tipDeltaCx10 : 0;
   }
 
   // The MCU die sensor remains around 41-43C and is not the connector's cold
