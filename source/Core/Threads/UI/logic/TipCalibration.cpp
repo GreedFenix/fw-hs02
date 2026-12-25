@@ -133,7 +133,10 @@ OperatingMode gui_tipCalibration(const ButtonState buttons, guiContext *cxt) {
     } else {
       // The model (with stock-format calibration) outputs curve(count) - 25 C + handle temperature,
       // so for the display to equal the thermometer the curve must give: truth + 25 C - handle.
-      const uint32_t tipuV   = TipThermoModel::convertTipRawADCTouV(getTipRawTemp(0));
+      // Calibration must use the uncorrected/raw thermocouple signal. The stock HS-02B curve
+      // includes the cold-junction offset; subtracting CalibrationOffset here can clamp
+      // the first point to zero and make the three-point calibration fail monotonicity.
+      const uint32_t tipuV   = TipThermoModel::convertTipRawADCTouV(getTipRawTemp(0), true);
       countX10[step]         = (int32_t)hs02TipCountX10FromuV(tipuV);
       truthX10[step]         = (int32_t)st.state2 * 10 + 250 - (int32_t)getHandleTemperature(0);
       beep(80);
